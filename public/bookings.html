@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>🌟 My Bookings</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    body {
+  font-family: 'Segoe UI', sans-serif;
+  background-image: url('https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=1920&q=80');
+  background-size: cover;
+  background-position: center;
+  background-attachment: fixed;
+  margin: 0;
+  padding: 2rem;
+}
+
+    h1 {
+      text-align: center;
+      color: #004d40;
+      margin-bottom: 2rem;
+    }
+
+    .container {
+      max-width: 700px;
+      margin: auto;
+    }
+
+    form, .booking {
+      background: rgba(255, 255, 255, 0.7);
+      backdrop-filter: blur(8px);
+      border-radius: 16px;
+      padding: 1.5rem;
+      margin-bottom: 1.5rem;
+      box-shadow: 0 8px 16px rgba(0, 0, 0, 0.1);
+      transition: transform 0.2s ease;
+    }
+
+    form:hover, .booking:hover {
+      transform: translateY(-4px);
+    }
+
+    form h3 {
+      margin-top: 0;
+      color: #00796b;
+    }
+
+    label {
+      display: block;
+      margin-top: 1rem;
+      font-weight: 500;
+    }
+
+    input {
+      width: 100%;
+      padding: 0.6rem;
+      margin-top: 0.3rem;
+      border-radius: 10px;
+      border: 1px solid #ccc;
+      font-size: 1rem;
+    }
+
+    button {
+      margin-top: 1.5rem;
+      width: 100%;
+      padding: 0.8rem;
+      border: none;
+      border-radius: 10px;
+      background-color: #00796b;
+      color: white;
+      font-weight: 600;
+      font-size: 1rem;
+      cursor: pointer;
+      transition: background-color 0.3s ease;
+    }
+
+    button:hover {
+      background-color: #004d40;
+    }
+
+    .booking {
+      position: relative;
+    }
+
+    .booking::before {
+      content: "📌";
+      position: absolute;
+      top: 1rem;
+      right: 1rem;
+      font-size: 1.2rem;
+    }
+
+    .booking strong {
+      color: #333;
+    }
+
+    @media (max-width: 600px) {
+      body {
+        padding: 1rem;
+      }
+
+      .container {
+        padding: 0;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <h1>📒 My Bookings</h1>
+
+    <form id="booking-form">
+      <h3>➕ Add New Booking</h3>
+      <label>Type (Flight / Hotel / Car)</label>
+      <input type="text" name="bookingType" placeholder="e.g., Flight" required>
+
+      <label>Details</label>
+      <input type="text" name="details" placeholder="e.g., NYC to Paris via Air France" required>
+
+      <label>Date</label>
+      <input type="date" name="date" required>
+
+      <button type="submit">Save Booking</button>
+    </form>
+
+    <div id="booking-list">Loading...</div>
+  </div>
+
+  <script>
+    fetch("/api/user")
+      .then(res => res.json())
+      .then(data => {
+        if (!data.loggedIn) return window.location.href = "/login-page";
+        loadBookings();
+      });
+
+    function loadBookings() {
+      fetch("/api/bookings")
+        .then(res => res.json())
+        .then(data => {
+          const bookings = data.bookings || [];
+          const container = document.getElementById("booking-list");
+          if (bookings.length === 0) {
+            container.innerHTML = "<p>No bookings found.</p>";
+            return;
+          }
+
+          container.innerHTML = bookings.map(b => `
+            <div class="booking">
+              <p><strong>Type:</strong> ${b.bookingType}</p>
+              <p><strong>Details:</strong> ${b.details}</p>
+              <p><strong>Date:</strong> ${b.date}</p>
+            </div>
+          `).join("");
+        });
+    }
+
+    document.getElementById("booking-form").addEventListener("submit", function (e) {
+      e.preventDefault();
+      const formData = new FormData(this);
+      const data = {
+        bookingType: formData.get("bookingType"),
+        details: formData.get("details"),
+        date: formData.get("date")
+      };
+
+      fetch("/api/bookings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data)
+      })
+      .then(res => res.json())
+      .then(result => {
+        if (result.success) {
+          this.reset();
+          loadBookings();
+        } else {
+          alert("Error adding booking.");
+        }
+      });
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,146 @@
+<!-- public/explore.html -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Explore Destinations</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      padding: 2rem;
+      background: #f3f3f3;
+    }
+
+    h1 {
+      color: #2c3e50;
+      text-align: center;
+      margin-bottom: 1rem;
+    }
+
+    #search {
+      padding: 10px;
+      width: 100%;
+      font-size: 16px;
+      margin: 0 auto 2rem auto;
+      max-width: 600px;
+      display: block;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+      gap: 1.5rem;
+    }
+
+    .card {
+      background: white;
+      border-radius: 10px;
+      box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.2s ease;
+    }
+
+    .card:hover {
+      transform: scale(1.02);
+    }
+
+    .card img {
+      width: 100%;
+      height: 180px;
+      object-fit: cover;
+    }
+
+    .card-content {
+      padding: 1rem;
+    }
+
+    .card h3 {
+      margin: 0 0 0.5rem;
+      font-size: 1.2rem;
+      color: #e67e22;
+    }
+
+    .card p {
+      font-size: 0.9rem;
+      color: #555;
+    }
+
+    .card button {
+      margin-top: 1rem;
+      padding: 8px 12px;
+      background-color: #3498db;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.9rem;
+    }
+
+    .card button:disabled {
+      background-color: #95a5a6;
+      cursor: not-allowed;
+    }
+  </style>
+</head>
+<body>
+  <h1>Explore Popular Destinations</h1>
+
+  <input id="search" type="text" placeholder="Search cities..." />
+
+  <div class="grid" id="destination-grid"></div>
+
+  <script>
+    document.getElementById("search").addEventListener("input", function () {
+      const query = this.value.trim();
+      if (query.length < 2) return;
+
+      fetch(`/api/search-destinations?q=${query}`)
+        .then(res => res.json())
+        .then(result => {
+          const grid = document.getElementById("destination-grid");
+          grid.innerHTML = "";
+
+          result.data.forEach(dest => {
+            const imgURL = `https://source.unsplash.com/featured/?${dest.name}`;
+            const fullDest = `${dest.name}, ${dest.country}`;
+
+            grid.innerHTML += `
+              <div class="card">
+                <img src="${imgURL}" alt="${dest.name}" />
+                <div class="card-content">
+                  <h3>${dest.name}, ${dest.country}</h3>
+                  <p>Explore the wonders of ${dest.name} in ${dest.country}.</p>
+                  <button onclick="saveToTrip('${dest.name}', '${dest.country}', this)">Save to Trip</button>
+                </div>
+              </div>
+            `;
+          });
+        });
+    });
+
+    function saveToTrip(city, country, btn) {
+      fetch("/api/trips", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          destination: `${city}, ${country}`,
+          startDate: "",
+          endDate: "",
+          notes: ""
+        })
+      })
+        .then(res => res.json())
+        .then(resp => {
+          if (resp.success) {
+            btn.disabled = true;
+            btn.textContent = "✅ Saved";
+          }
+        });
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Smart Travel Budget Planner</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700&display=swap" rel="stylesheet"/>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Outfit', sans-serif;
+      margin: 0;
+      padding: 0;
+      background: linear-gradient(to right, #f1faff, #dfefff);
+      color: #333;
+    }
+
+    header {
+      background-color: #004d61;
+      color: white;
+      padding: 1rem 2rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+    }
+
+    .logo {
+      font-size: 1.5rem;
+      font-weight: bold;
+    }
+
+    nav {
+      display: flex;
+      align-items: center;
+      gap: 1.5rem;
+    }
+
+    nav a {
+      color: white;
+      text-decoration: none;
+      font-weight: 500;
+    }
+
+    nav a:hover {
+      text-decoration: underline;
+    }
+
+    .profile-container {
+      position: relative;
+      cursor: pointer;
+    }
+
+    .profile-avatar {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+    }
+
+    .profile-menu {
+      position: absolute;
+      top: 45px;
+      right: 0;
+      background: white;
+      color: #333;
+      padding: 0.5rem;
+      border-radius: 8px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.15);
+      display: none;
+      flex-direction: column;
+    }
+
+    .profile-menu a {
+      padding: 0.5rem;
+      text-decoration: none;
+      color: #004d61;
+    }
+
+    .profile-menu a:hover {
+      background-color: #f0f0f0;
+    }
+
+    .container {
+      max-width: 1100px;
+      margin: 2rem auto;
+      padding: 2rem;
+      background-color: white;
+      border-radius: 16px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    }
+
+    h2 {
+      text-align: center;
+      color: #004d61;
+      margin-bottom: 2rem;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.5rem;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .form-group label {
+      margin-bottom: 0.4rem;
+      font-weight: 600;
+    }
+
+    input, select, button {
+      padding: 0.75rem;
+      border-radius: 8px;
+      border: 1px solid #ccc;
+      font-size: 1rem;
+    }
+
+    #detectBtn {
+      margin-top: 0.5rem;
+      width: fit-content;
+      background-color: #00796b;
+      color: white;
+      border: none;
+      cursor: pointer;
+      padding: 0.4rem 0.8rem;
+      font-size: 0.9rem;
+      border-radius: 6px;
+    }
+
+    #detectBtn:hover {
+      background-color: #005f56;
+    }
+
+    button[type="submit"], button[type="button"], .add-expense-btn {
+      background-color: #00838f;
+      color: white;
+      font-weight: bold;
+      border: none;
+      cursor: pointer;
+      transition: background-color 0.3s ease;
+    }
+
+    button:hover {
+      background-color: #006f77;
+    }
+
+    .results, #expense-list {
+      margin-top: 2rem;
+      background-color: #f7fcfe;
+      padding: 1rem;
+      border-radius: 12px;
+    }
+
+    .results p, .expense-item {
+      margin: 0.5rem 0;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .expense-item span {
+      font-weight: 500;
+    }
+
+    canvas {
+      margin-top: 2rem;
+    }
+
+    @media (max-width: 768px) {
+      .form-grid {
+        grid-template-columns: 1fr;
+      }
+
+      nav {
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 1rem;
+      }
+
+      .container {
+        margin: 1rem;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo">Smart Travel Planner</div>
+  <nav>
+    <a href="/">Home</a>
+    <a href="/Itinerary">Itinerary</a>
+    <a href="/Budget">Budget</a>
+    <a href="/Live-Updates">Live Updates</a>
+    <div class="profile-container" id="profile-container">
+      <img src="https://i.pravatar.cc/40" alt="Profile" class="profile-avatar" id="profile-avatar">
+      <div class="profile-menu" id="profile-menu">
+        <a href="#">Profile</a>
+        <a href="#">Bookings</a>
+        <a href="#">Trips</a>
+        <a href="#" id="dropdown-logout">Logout</a>
+      </div>
+    </div>
+  </nav>
+</header>
+
+<div class="container">
+  <h2>Travel Budget Planner & Tracker</h2>
+
+  <form id="budgetForm" class="form-grid">
+    <div class="form-group">
+      <label for="from">From Location</label>
+      <input type="text" id="from" placeholder="Enter your location">
+      <button type="button" id="detectBtn">Auto Detect</button>
+    </div>
+
+    <div class="form-group">
+      <label for="to">To Location</label>
+      <input type="text" id="to" placeholder="e.g., Manali" required>
+    </div>
+
+    <div class="form-group">
+      <label for="budget">Total Budget (₹)</label>
+      <input type="number" id="budget" placeholder="e.g., 10000" required>
+    </div>
+
+    <div class="form-group">
+      <label for="members">Number of Travelers</label>
+      <input type="number" id="members" placeholder="e.g., 2" required>
+    </div>
+
+    <button type="submit">Calculate Budget Split</button>
+  </form>
+
+  <div class="results" id="resultBox" style="display: none;">
+    <h3>Budget Breakdown</h3>
+    <p><strong>From:</strong> <span id="fromRes"></span></p>
+    <p><strong>To:</strong> <span id="toRes"></span></p>
+    <p><strong>Total Budget:</strong> ₹<span id="totalRes">0</span></p>
+    <p><strong>Number of Travelers:</strong> <span id="membersRes">0</span></p>
+    <p><strong>Travel (30%):</strong> ₹<span id="travelCost">0</span></p>
+    <p><strong>Stay (40%):</strong> ₹<span id="stayCost">0</span></p>
+    <p><strong>Food & Misc (30%):</strong> ₹<span id="foodCost">0</span></p>
+    <hr>
+    <p><strong>Per Person:</strong> ₹<span id="perPerson">0</span></p>
+  </div>
+
+  <hr style="margin: 3rem 0;">
+
+  <div class="form-group">
+    <label for="trip-budget">Total Trip Budget ($)</label>
+    <input type="number" id="trip-budget" placeholder="e.g. 1500" />
+  </div>
+
+  <div class="form-grid">
+    <div class="form-group">
+      <label for="category">Expense Category</label>
+      <select id="category">
+        <option value="Flights">Flights</option>
+        <option value="Hotels">Hotels</option>
+        <option value="Food">Food</option>
+        <option value="Transport">Transport</option>
+        <option value="Activities">Activities</option>
+        <option value="Other">Other</option>
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label for="amount">Amount ($)</label>
+      <input type="number" id="amount" placeholder="e.g. 200" />
+    </div>
+  </div>
+
+  <button class="add-expense-btn" onclick="addExpense()">Add Expense</button>
+
+  <div id="expense-list"></div>
+
+  <canvas id="budget-chart" width="300" height="225" style="max-width: 100%; height: auto;"></canvas>
+
+</div>
+
+<script>
+  // Header dropdown
+  const profileContainer = document.getElementById("profile-container");
+  const profileMenu = document.getElementById("profile-menu");
+
+  profileContainer.addEventListener("click", () => {
+    profileMenu.style.display = profileMenu.style.display === "flex" ? "none" : "flex";
+  });
+
+  // Auto location
+  document.getElementById("detectBtn").addEventListener("click", () => {
+    const fromInput = document.getElementById("from");
+    fromInput.placeholder = "Detecting location...";
+    if (navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(position => {
+        const lat = position.coords.latitude;
+        const lon = position.coords.longitude;
+        fetch(`https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lon}&format=json`)
+          .then(response => response.json())
+          .then(data => {
+            const city = data.address.city || data.address.town || data.address.village || "Your Location";
+            fromInput.value = city;
+          })
+          .catch(() => {
+            fromInput.placeholder = "Unable to detect";
+          });
+      }, () => {
+        fromInput.placeholder = "Permission denied";
+      });
+    } else {
+      fromInput.placeholder = "Geolocation not supported";
+    }
+  });
+
+  document.getElementById("budgetForm").addEventListener("submit", function(e) {
+    e.preventDefault();
+    const from = document.getElementById("from").value || "Your Location";
+    const to = document.getElementById("to").value;
+    const total = parseFloat(document.getElementById("budget").value) || 0;
+    const members = parseInt(document.getElementById("members").value) || 1;
+
+    const travel = (0.30 * total).toFixed(2);
+    const stay = (0.40 * total).toFixed(2);
+    const food = (0.30 * total).toFixed(2);
+    const perPerson = (total / members).toFixed(2);
+
+    document.getElementById("fromRes").textContent = from;
+    document.getElementById("toRes").textContent = to;
+    document.getElementById("totalRes").textContent = total.toFixed(2);
+    document.getElementById("membersRes").textContent = members;
+    document.getElementById("travelCost").textContent = travel;
+    document.getElementById("stayCost").textContent = stay;
+    document.getElementById("foodCost").textContent = food;
+    document.getElementById("perPerson").textContent = perPerson;
+
+    document.getElementById("resultBox").style.display = "block";
+  });
+
+  const categoryInput = document.getElementById('category');
+  const amountInput = document.getElementById('amount');
+  const budgetInput = document.getElementById('trip-budget');
+  const expenseList = document.getElementById('expense-list');
+  const chartCanvas = document.getElementById('budget-chart');
+
+  let totalBudget = 0;
+  let expenses = [];
+
+  const chartData = {
+    labels: [],
+    datasets: [{
+      label: 'Expenses',
+      data: [],
+      backgroundColor: ['#00838f', '#26c6da', '#80deea', '#b2ebf2', '#4dd0e1', '#00acc1']
+    }]
+  };
+
+  const budgetChart = new Chart(chartCanvas, {
+    type: 'pie',
+    data: chartData,
+    options: {
+      responsive: true,
+      plugins: { legend: { position: 'bottom' } }
+    }
+  });
+
+  function updateChart() {
+    const grouped = expenses.reduce((acc, exp) => {
+      acc[exp.category] = (acc[exp.category] || 0) + exp.amount;
+      return acc;
+    }, {});
+    chartData.labels = Object.keys(grouped);
+    chartData.datasets[0].data = Object.values(grouped);
+    budgetChart.update();
+  }
+
+  function addExpense() {
+    const category = categoryInput.value;
+    const amount = parseFloat(amountInput.value);
+    const budget = parseFloat(budgetInput.value);
+
+    if (!budget || budget <= 0) return alert('Please set a valid trip budget.');
+    if (!amount || amount <= 0) return alert('Enter a valid amount.');
+
+    totalBudget = budget;
+    expenses.push({ category, amount });
+    updateChart();
+    renderExpenses();
+    amountInput.value = '';
+  }
+
+  function renderExpenses() {
+    expenseList.innerHTML = '';
+    expenses.forEach((exp) => {
+      const item = document.createElement('div');
+      item.className = 'expense-item';
+      item.innerHTML = `<span>${exp.category}</span><span>$${exp.amount.toFixed(2)}</span>`;
+      expenseList.appendChild(item);
+    });
+    const totalSpent = expenses.reduce((sum, exp) => sum + exp.amount, 0);
+    const balance = totalBudget - totalSpent;
+
+    expenseList.innerHTML += `
+      <div class="expense-item"><strong>Total Spent:</strong> <strong>$${totalSpent.toFixed(2)}</strong></div>
+      <div class="expense-item"><strong>Remaining Balance:</strong> <strong>$${balance.toFixed(2)}</strong></div>
+    `;
+  }
+</script>
+
+</body>
+</html>

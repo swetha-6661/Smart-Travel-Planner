@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Itinerary Planner - Smart Travel Planner</title>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700&display=swap" rel="stylesheet">
+  <script src="https://kit.fontawesome.com/a076d05399.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/sortablejs@latest/Sortable.min.js"></script>
+  <style>
+    body {
+      font-family: 'Outfit', sans-serif;
+      margin: 0;
+      padding: 0;
+      background: linear-gradient(to bottom right, #e0f7fa, #ffffff);
+      color: #333;
+      transition: background-color 0.3s, color 0.3s;
+    }
+
+    body.dark-mode {
+      background: #1a1a2e;
+      color: #f1f1f1;
+    }
+
+    header {
+      background-color: #fff;
+      padding: 1rem 2rem;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .dark-mode header {
+      background-color: #101020;
+    }
+
+    .logo {
+      font-size: 1.6rem;
+      font-weight: 700;
+      color: #00707e;
+    }
+
+    nav a {
+      margin-left: 1rem;
+      text-decoration: none;
+      color: #444;
+      font-weight: 500;
+    }
+
+    .dark-mode nav a {
+      color: #ccc;
+    }
+
+    nav a:hover {
+      color: #00707e;
+    }
+
+    .toggle-dark-mode {
+      background: none;
+      border: none;
+      font-size: 1.2rem;
+      cursor: pointer;
+      margin-left: 1rem;
+    }
+
+    .container {
+      max-width: 960px;
+      margin: 2rem auto;
+      padding: 1rem;
+    }
+
+    h1 {
+      text-align: center;
+      color: #005b66;
+    }
+
+    .form-section, .itinerary-section {
+      background-color: #fff;
+      border-radius: 12px;
+      padding: 1.5rem;
+      margin: 2rem 0;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+    }
+
+    .dark-mode .form-section, .dark-mode .itinerary-section {
+      background-color: #222244;
+    }
+
+    .form-section input, .form-section textarea, .form-section button {
+      width: 100%;
+      padding: 0.8rem;
+      margin-bottom: 1rem;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+      font-size: 1rem;
+    }
+
+    .form-section button {
+      background-color: #00707e;
+      color: white;
+      cursor: pointer;
+    }
+
+    .form-section button:hover {
+      background-color: #005b66;
+    }
+
+    .itinerary-list {
+      list-style-type: none;
+      padding: 0;
+    }
+
+    .itinerary-list li {
+      background-color: #eef7fb;
+      margin-bottom: 1rem;
+      padding: 1rem;
+      border-radius: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      transition: all 0.3s ease;
+    }
+
+    .dark-mode .itinerary-list li {
+      background-color: #2c2c4c;
+    }
+
+    .itinerary-list li:hover {
+      transform: scale(1.01);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    }
+
+    .edit-btn, .delete-btn {
+      border: none;
+      padding: 0.5rem 0.7rem;
+      margin-left: 0.5rem;
+      border-radius: 5px;
+      cursor: pointer;
+      color: white;
+      font-size: 0.9rem;
+    }
+
+    .edit-btn {
+      background-color: #f0ad4e;
+    }
+
+    .delete-btn {
+      background-color: #ff6b6b;
+    }
+
+    .footer {
+      text-align: center;
+      padding: 2rem;
+      font-size: 0.9rem;
+      color: #666;
+    }
+
+    .icon {
+      margin-right: 8px;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background-color: #00707e;
+      color: #fff;
+      padding: 1rem;
+      border-radius: 8px;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+      animation: fadein 0.5s, fadeout 0.5s 2.5s;
+      z-index: 999;
+    }
+
+    @keyframes fadein {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes fadeout {
+      from { opacity: 1; }
+      to { opacity: 0; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo"><i class="fas fa-map-marked-alt icon"></i>Smart Travel Planner</div>
+  <nav>
+    <a href="index.html"><i class="fas fa-home icon"></i>Home</a>
+    <a href="Itinerary.html"><i class="fas fa-calendar-alt icon"></i>Itinerary</a>
+    <a href="Budget.html"><i class="fas fa-wallet icon"></i>Budget</a>
+    <a href="Live-Updates.html"><i class="fas fa-broadcast-tower icon"></i>Live Updates</a>
+    <button class="toggle-dark-mode" onclick="toggleDarkMode()">🌙</button>
+  </nav>
+</header>
+
+<div class="container">
+  <h1><i class="fas fa-clipboard-list icon"></i>Itinerary Builder</h1>
+
+  <div class="form-section">
+    <h2><i class="fas fa-plus-circle icon"></i>Add a Plan</h2>
+    <input type="text" id="day" placeholder="Day (e.g., Day 1)">
+    <input type="text" id="activity" placeholder="Activity (e.g., Visit Eiffel Tower)">
+    <textarea id="details" rows="4" placeholder="Details (Time, Notes, etc.)"></textarea>
+    <button onclick="addToItinerary()"><i class="fas fa-plus icon"></i>Add to Itinerary</button>
+  </div>
+
+  <div class="itinerary-section">
+    <h2><i class="fas fa-list icon"></i>Your Itinerary</h2>
+    <ul id="itinerary-list" class="itinerary-list"></ul>
+  </div>
+</div>
+
+<footer class="footer">
+  <p>© 2025 Smart Travel Planner. All rights reserved.</p>
+</footer>
+
+<script>
+  function showToast(message) {
+    const toast = document.createElement('div');
+    toast.className = 'toast';
+    toast.textContent = message;
+    document.body.appendChild(toast);
+    setTimeout(() => toast.remove(), 3000);
+  }
+
+  function toggleDarkMode() {
+    document.body.classList.toggle("dark-mode");
+  }
+
+  function addToItinerary() {
+    const day = document.getElementById('day').value;
+    const activity = document.getElementById('activity').value;
+    const details = document.getElementById('details').value;
+
+    if (day && activity && details) {
+      const list = document.getElementById('itinerary-list');
+      const item = document.createElement('li');
+      item.innerHTML = `<span><strong>${day}:</strong> ${activity} - ${details}</span>
+        <span>
+          <button class="edit-btn" onclick="editItem(this)"><i class='fas fa-edit'></i></button>
+          <button class="delete-btn" onclick="deleteItem(this)"><i class='fas fa-trash'></i></button>
+        </span>`;
+
+      list.appendChild(item);
+      document.getElementById('day').value = '';
+      document.getElementById('activity').value = '';
+      document.getElementById('details').value = '';
+      showToast("Itinerary added successfully!");
+      saveToLocalStorage();
+    } else {
+      alert('Please fill out all fields.');
+    }
+  }
+
+  function deleteItem(button) {
+    const item = button.closest('li');
+    item.remove();
+    showToast("Itinerary item deleted.");
+    saveToLocalStorage();
+  }
+
+  function editItem(button) {
+    const item = button.closest('li');
+    const content = item.querySelector('span').textContent;
+    const parts = content.split(':');
+    if (parts.length > 1) {
+      const day = parts[0].trim();
+      const details = parts[1].trim();
+      const activitySplit = details.split('-');
+      document.getElementById('day').value = day;
+      document.getElementById('activity').value = activitySplit[0].trim();
+      document.getElementById('details').value = activitySplit[1] ? activitySplit[1].trim() : '';
+      item.remove();
+      showToast("Edit mode activated.");
+    }
+  }
+
+  function saveToLocalStorage() {
+    const listItems = document.querySelectorAll('#itinerary-list li');
+    const data = [];
+    listItems.forEach(li => {
+      const text = li.querySelector('span').textContent;
+      data.push(text);
+    });
+    localStorage.setItem('itinerary', JSON.stringify(data));
+  }
+
+  function loadFromLocalStorage() {
+    const data = JSON.parse(localStorage.getItem('itinerary') || '[]');
+    const list = document.getElementById('itinerary-list');
+    data.forEach(entry => {
+      const item = document.createElement('li');
+      item.innerHTML = `<span>${entry}</span>
+        <span>
+          <button class="edit-btn" onclick="editItem(this)"><i class='fas fa-edit'></i></button>
+          <button class="delete-btn" onclick="deleteItem(this)"><i class='fas fa-trash'></i></button>
+        </span>`;
+      list.appendChild(item);
+    });
+  }
+
+  loadFromLocalStorage();
+
+  Sortable.create(document.getElementById('itinerary-list'), {
+    animation: 150,
+    onEnd: saveToLocalStorage
+  });
+</script>
+
+</body>
+</html>

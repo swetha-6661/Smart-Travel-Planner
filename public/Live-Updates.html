@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Live Travel Updates - Smart Travel Planner</title>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Outfit', sans-serif;
+      margin: 0;
+      background: #eaf9ff;
+      color: #333;
+      transition: background 0.3s, color 0.3s;
+    }
+
+    body.dark-mode {
+      background: #1f2d3d;
+      color: #f1f1f1;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 1.2rem 2rem;
+      background-color: #fff;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+    }
+
+    .logo {
+      font-size: 1.8rem;
+      font-weight: 700;
+      color: #007f99;
+    }
+
+    nav a {
+      margin-left: 1.2rem;
+      text-decoration: none;
+      color: #444;
+      font-weight: 500;
+    }
+
+    nav a:hover {
+      color: #00838f;
+    }
+
+    .container {
+      max-width: 900px;
+      margin: 2rem auto;
+      padding: 1rem;
+    }
+
+    h1 {
+      text-align: center;
+      color: #004d61;
+      margin-bottom: 2rem;
+    }
+
+    .search-box {
+      text-align: center;
+      margin-bottom: 2rem;
+    }
+
+    .search-box input {
+      padding: 0.7rem;
+      width: 60%;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+      margin-right: 0.5rem;
+    }
+
+    .search-box button, .toggle-dark-mode {
+      padding: 0.7rem 1.2rem;
+      background-color: #00838f;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .search-box button:hover, .toggle-dark-mode:hover {
+      background-color: #006e79;
+    }
+
+    .card {
+      background-color: #fff;
+      border-radius: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+      padding: 1.5rem;
+      margin-bottom: 2rem;
+      display: none;
+    }
+
+    .card.active {
+      display: block;
+    }
+
+    .card h2 {
+      color: #00707e;
+      margin-bottom: 1rem;
+    }
+
+    .live-status {
+      font-size: 1.1rem;
+      color: #2e7d32;
+    }
+
+    .alert {
+      background: #fff3cd;
+      border-left: 5px solid #ff9800;
+      padding: 1rem;
+      margin-bottom: 1rem;
+      border-radius: 8px;
+      color: #8a6d3b;
+    }
+
+    .alert.danger {
+      background: #f8d7da;
+      border-color: #f44336;
+      color: #842029;
+    }
+
+    .timestamp {
+      font-size: 0.9rem;
+      color: #666;
+      margin-top: 0.5rem;
+    }
+
+    .loader {
+      text-align: center;
+      margin-top: 2rem;
+      font-style: italic;
+      color: #555;
+    }
+
+    #map {
+      height: 300px;
+      margin-bottom: 2rem;
+      border-radius: 12px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="logo">Smart Travel Planner</div>
+    <nav>
+      <a href="index.html">Home</a>
+      <a href="Itinerary.html">Itinerary</a>
+      <a href="Budget.html">Budget</a>
+      <a href="#">Live Updates</a>
+      <button class="toggle-dark-mode" onclick="toggleDarkMode()">🌙</button>
+    </nav>
+  </header>
+
+  <main class="container">
+    <h1>Live Travel Updates</h1>
+
+    <div class="search-box">
+      <input type="text" id="cityInput" placeholder="Enter city name (e.g., Delhi)" />
+      <button onclick="loadUpdates()">Get Live Updates</button>
+    </div>
+
+    <div id="loader" class="loader hidden">🔄 Fetching real-time data...</div>
+
+    <div id="weatherCard" class="card">
+      <h2>Weather Update</h2>
+      <p id="weatherDetails"></p>
+      <div class="timestamp" id="weatherTime"></div>
+    </div>
+
+    <div id="travelCard" class="card">
+      <h2>Live Travel Tracking</h2>
+      <p class="live-status" id="travelStatus"></p>
+      <p class="timestamp" id="trackTime"></p>
+    </div>
+
+    <div id="alertCard" class="card">
+      <h2>Real-Time Alerts</h2>
+      <div id="alertsContainer"></div>
+    </div>
+
+    <div id="map" class="card active"></div>
+  </main>
+
+  <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+  <script>
+    const fakeAlerts = {
+      delhi: ["🚧 Roadblock near Connaught Place.", "⚠️ Fog at airport.", "✅ Metro running smoothly."],
+      mumbai: ["⛈ Heavy rain in Andheri.", "🚧 Marine Drive closed.", "✅ Highway is clear."],
+      chennai: ["🔥 Heatwave warning.", "🚧 Jam at T-Nagar.", "✅ Trains on time."]
+    };
+
+    function randomTrainStatus(city) {
+      return `🚆 Train 12${Math.floor(Math.random() * 100 + 300)} - En route to ${city} - <strong>${Math.random() > 0.2 ? 'On Time' : 'Delayed'}</strong>`;
+    }
+
+    function toggleDarkMode() {
+      document.body.classList.toggle("dark-mode");
+    }
+
+    async function loadUpdates() {
+      const city = document.getElementById("cityInput").value.trim().toLowerCase();
+      if (!city) return alert("Please enter a city name.");
+      const loader = document.getElementById("loader");
+      loader.classList.remove("hidden");
+
+      setTimeout(() => {
+        loader.classList.add("hidden");
+
+        const weatherDesc = {
+          delhi: "Sunny, 32°C, low humidity",
+          mumbai: "Rainy, 27°C, humid",
+          chennai: "Hot and humid, 35°C"
+        };
+
+        const weatherText = weatherDesc[city] || `Clear skies, 30°C`;
+        document.getElementById("weatherDetails").textContent = weatherText;
+        document.getElementById("weatherTime").textContent = `Updated at ${new Date().toLocaleTimeString()}`;
+        document.getElementById("weatherCard").classList.add("active");
+
+        document.getElementById("travelStatus").innerHTML = randomTrainStatus(city);
+        document.getElementById("trackTime").textContent = new Date().toLocaleTimeString();
+        document.getElementById("travelCard").classList.add("active");
+
+        const alerts = fakeAlerts[city] || [`🛣 Minor traffic in ${city}`, `✅ Public transport smooth.`];
+        const alertsContainer = document.getElementById("alertsContainer");
+        alertsContainer.innerHTML = "";
+        alerts.forEach(alert => {
+          const div = document.createElement("div");
+          div.className = "alert" + (alert.includes("⚠️") || alert.includes("⛈") || alert.includes("🔥") ? " danger" : "");
+          div.textContent = alert;
+          alertsContainer.appendChild(div);
+        });
+        document.getElementById("alertCard").classList.add("active");
+
+        showMap(city);
+      }, 1000);
+    }
+
+    function showMap(city) {
+      const cityCoords = {
+        delhi: [28.6139, 77.2090],
+        mumbai: [19.0760, 72.8777],
+        chennai: [13.0827, 80.2707]
+      };
+      const coords = cityCoords[city] || [20.5937, 78.9629];
+      const map = L.map('map').setView(coords, 12);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19
+      }).addTo(map);
+      L.marker(coords).addTo(map).bindPopup(`📍 ${city.charAt(0).toUpperCase() + city.slice(1)} Updates`).openPopup();
+    }
+  </script>
+</body>
+</html>

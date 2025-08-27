@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>My Trips with Routing</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet-routing-machine/dist/leaflet-routing-machine.css" />
+  <style>
+ body {
+  font-family: 'Segoe UI', sans-serif;
+  /* background-image: url('...'); */ /* removed */
+  background-color: #f4f4f4; /* optional: light gray background instead */
+  margin: 0;
+  padding: 2rem;
+}
+
+
+
+    h1 {
+      text-align: center;
+      color: #d35400;
+    }
+
+    form, .trip {
+      background: white;
+      padding: 1rem;
+      margin: 1rem auto;
+      border-radius: 12px;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.1);
+      max-width: 600px;
+    }
+
+    label { display: block; margin-top: 0.5rem; font-weight: bold; }
+    input, button {
+      width: 100%;
+      padding: 0.6rem;
+      margin-top: 0.3rem;
+      border-radius: 8px;
+      border: 1px solid #ccc;
+    }
+
+    button {
+      background-color: #d35400;
+      color: white;
+      font-weight: bold;
+      margin-top: 1rem;
+      cursor: pointer;
+      transition: background-color 0.2s;
+    }
+
+    button:hover { background-color: #e67e22; }
+
+    #trip-list { margin-top: 2rem; }
+    .trip-actions {
+      margin-top: 0.5rem;
+      display: flex;
+      gap: 0.5rem;
+    }
+
+    .edit-btn, .delete-btn {
+      flex: 1;
+      padding: 0.4rem;
+      border: none;
+      border-radius: 6px;
+      color: white;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    .edit-btn { background-color: #2980b9; }
+    .delete-btn { background-color: #c0392b; }
+
+    #map {
+      height: 450px;
+      margin-top: 2rem;
+      border-radius: 12px;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.2);
+    }
+  </style>
+</head>
+<body>
+
+  <h1>🌍 My Trips </h1>
+
+  <form id="trip-form">
+    <h3>Add New Trip</h3>
+    <label>Destination</label>
+    <input type="text" name="destination" required>
+    <label>Start Date</label>
+    <input type="date" name="startDate" required>
+    <label>End Date</label>
+    <input type="date" name="endDate" required>
+    <button type="submit">Add Trip</button>
+  </form>
+
+  <div id="trip-list"></div>
+  <div id="map"></div>
+<section class="saved-trips-section">
+  <h2>Your Saved Trips</h2>
+  <div id="saved-trips" class="results-grid"></div>
+</section>
+
+
+  <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+  <script src="https://unpkg.com/leaflet-routing-machine/dist/leaflet-routing-machine.min.js"></script>
+
+  <script>
+    let map = L.map('map').setView([20, 0], 2);
+    let routingControl = null;
+    let currentLocation = null;
+
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '© OpenStreetMap contributors'
+    }).addTo(map);
+
+    const tripList = document.getElementById("trip-list");
+    const markers = [];
+
+    function getTrips() {
+      return JSON.parse(localStorage.getItem("trips") || "[]");
+    }
+
+    function saveTrips(trips) {
+      localStorage.setItem("trips", JSON.stringify(trips));
+    }
+
+    function addMarker(lat, lon, popupText) {
+      const marker = L.marker([lat, lon]).addTo(map).bindPopup(popupText);
+      markers.push(marker);
+      return marker;
+    }
+
+    function drawRoute(dest) {
+      if (!currentLocation) return;
+
+      fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(dest)}`)
+        .then(res => res.json())
+        .then(data => {
+          if (!data[0]) {
+            alert("Couldn't locate destination.");
+            return;
+          }
+          const { lat, lon } = data[0];
+
+          if (routingControl) {
+            map.removeControl(routingControl);
+          }
+
+          routingControl = L.Routing.control({
+            waypoints: [
+              L.latLng(currentLocation.lat, currentLocation.lng),
+              L.latLng(lat, lon)
+            ],
+            routeWhileDragging: false,
+            show: false,
+            addWaypoints: false
+          }).addTo(map);
+        });
+    }
+
+    function renderTrips() {
+      tripList.innerHTML = "";
+      const trips = getTrips();
+      markers.forEach(m => map.removeLayer(m));
+      markers.length = 0;
+
+      trips.forEach((trip, index) => {
+        const div = document.createElement("div");
+        div.className = "trip";
+        div.innerHTML = `
+          <div><strong>Destination:</strong> ${trip.destination}</div>
+          <div><strong>Start:</strong> ${trip.startDate}</div>
+          <div><strong>End:</strong> ${trip.endDate}</div>
+          <div class="trip-actions">
+            <button class="edit-btn" onclick="editTrip(${index})">Edit</button>
+            <button class="delete-btn" onclick="deleteTrip(${index})">Delete</button>
+            <button onclick="drawRoute('${trip.destination}')">Show Route</button>
+          </div>
+        `;
+        tripList.appendChild(div);
+      });
+
+      if (trips.length === 0) {
+        tripList.innerHTML = "<p>No trips found.</p>";
+      }
+    }
+
+    function editTrip(index) {
+      const trips = getTrips();
+      const newDest = prompt("New destination:", trips[index].destination);
+      if (!newDest) return;
+      trips[index].destination = newDest;
+      saveTrips(trips);
+      renderTrips();
+    }
+
+    function deleteTrip(index) {
+      const trips = getTrips();
+      if (confirm("Are you sure you want to delete this trip?")) {
+        trips.splice(index, 1);
+        saveTrips(trips);
+        renderTrips();
+      }
+    }
+
+    document.getElementById("trip-form").addEventListener("submit", function (e) {
+      e.preventDefault();
+      const formData = new FormData(this);
+      const trip = {
+        destination: formData.get("destination"),
+        startDate: formData.get("startDate"),
+        endDate: formData.get("endDate")
+      };
+      const trips = getTrips();
+      trips.push(trip);
+      saveTrips(trips);
+      this.reset();
+      renderTrips();
+    });
+
+    // Get user's current location
+    navigator.geolocation.getCurrentPosition(position => {
+      currentLocation = {
+        lat: position.coords.latitude,
+        lng: position.coords.longitude
+      };
+      addMarker(currentLocation.lat, currentLocation.lng, "You are here!");
+      map.setView([currentLocation.lat, currentLocation.lng], 6);
+    }, err => {
+      alert("Location access denied. Route feature may not work.");
+    });
+
+    renderTrips();
+  </script>
+<script>
+  async function fetchSavedTrips() {
+    const res = await fetch("/api/trips");
+    const data = await res.json();
+    const container = document.getElementById("saved-trips");
+    container.innerHTML = "";
+
+    if (!data.trips || data.trips.length === 0) {
+      container.innerHTML = "<p>No saved trips yet.</p>";
+      return;
+    }
+
+    for (const trip of data.trips) {
+      const imgURL = await fetchImageFromPexels(trip.destination);
+
+      container.innerHTML += `
+        <div class="result-card">
+          <img src="${imgURL}" alt="${trip.destination}" />
+          <div class="card-content">
+            <h3>${trip.destination}</h3>
+            <p>Dates: ${trip.startDate || 'TBD'} – ${trip.endDate || 'TBD'}</p>
+            <p>${trip.notes || 'No additional notes.'}</p>
+          </div>
+        </div>
+      `;
+    }
+  }
+
+  async function fetchImageFromPexels(query) {
+    try {
+      const res = await fetch(`https://api.pexels.com/v1/search?query=${encodeURIComponent(query)}&per_page=1`, {
+        headers: { Authorization: "YpPcBX7Unci6XxRierXBqybTSi1R1Nnhf0O56nh71lApFHDksnkbSUE8" }
+      });
+      const data = await res.json();
+      return data.photos[0]?.src?.large || "https://via.placeholder.com/400x200?text=Image+Unavailable";
+    } catch (err) {
+      console.error("Image fetch error:", err);
+      return "https://via.placeholder.com/400x200?text=Image+Unavailable";
+    }
+  }
+
+  document.addEventListener("DOMContentLoaded", fetchSavedTrips);
+</script>
+
+
+</body>
+</html>
